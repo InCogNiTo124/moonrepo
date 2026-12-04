@@ -61,7 +61,7 @@ k3s becomes just another client (via kine), apps get one database each.
 - **initdb with the builtin locale provider** — an Ubuntu major upgrade
   changing glibc collations can silently corrupt text indexes; the builtin
   provider is immune.
-- **PG major pinned in the package name** (`postgresql-18`), tripwire in
+- **PG major pinned in the package name** (`postgresql-19`), tripwire in
   pg-bootstrap comparing `PG_VERSION` against it: a rebuild in 2028 fails loud
   *before* k3s starts, instead of quietly installing PG 21 over an 18 datadir.
   Major upgrades are dump/restore, matching the nuke-everything habit

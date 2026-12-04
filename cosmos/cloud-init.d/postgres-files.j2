@@ -128,6 +128,21 @@
           chown -R postgres:postgres "$(dirname "${DATADIR}")"
         fi
       else
+        for other_ver_file in /data/postgres/[0-9]*/main/PG_VERSION; do
+          [ -f "${other_ver_file}" ] || continue
+          other_dir="$(basename "$(dirname "$(dirname "${other_ver_file}")")")"
+          # Only numeric major dirs trigger the tripwire (e.g. 18, not 18.pre-upgrade)
+          case "${other_dir}" in
+            *[!0-9]*) continue ;;
+          esac
+          found="$(cat "${other_ver_file}")"
+          if [ "${found}" != "${PG_MAJOR}" ]; then
+            echo "FATAL: found PostgreSQL ${found} data dir at /data/postgres/${other_dir}/main, but ${PG_MAJOR} is installed." >&2
+            echo "Run cosmos/pg-major-upgrade.sh --yes-upgrade-from ${other_dir} (see cosmos/RUNBOOK.md); refusing to continue." >&2
+            exit 1
+          fi
+        done
+
         install -d -o postgres -g postgres -m 700 "$(dirname "${DATADIR}")" "${DATADIR}"
         # builtin locale provider: immune to glibc collation changes on OS upgrades
         sudo -u postgres "${BINDIR}/initdb" -D "${DATADIR}" \
