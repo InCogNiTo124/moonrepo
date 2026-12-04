@@ -107,21 +107,39 @@ advancing (`select * from pg_stat_archiver`).
 
 ## PostgreSQL major upgrade
 
-DBs are megabytes — dump/restore beats `pg_upgrade` surgery here:
+DBs are megabytes — dump/restore beats `pg_upgrade` surgery here. Rehearse on
+the local `dev` twin first. `cosmos/pg-major-upgrade.sh` lives in git (not in
+cloud-init, to stay under Hetzner's 32 KiB `user_data` limit) and is piped over
+SSH:
 
-1. On the old server: `sudo -u postgres pg_dumpall > /data/pg_dumpall.sql`
-2. Bump the major once in `cloud-init.yaml.j2` (`{% set pg_major = NN %}`).
-3. Deploy. The bootstrap tripwire sees the old-major data dir and **halts
-   cloud-init** — this is expected, and so is the deploy failing at
-   `rebuild-server` (it waits for a clean cloud-init): SSH in,
-   `mv /data/postgres/<old> /data/postgres/<old>.pre-upgrade`,
-   re-run `cloud-init` modules or reboot (fresh initdb on the new major runs).
-4. `sudo -u postgres psql -f /data/pg_dumpall.sql postgres`, then re-run
-   `/opt/cosmos/pg-bootstrap.sh` (re-syncs passwords).
-5. `sudo -u postgres pgbackrest --stanza=cosmos stanza-upgrade`, then a fresh
-   full backup: `systemctl start pgbackrest-full.service`.
+1. **Quiesce and dump on the old server** (before merging the bump, since CI
+   auto-deploys on push to `main`):
+   ```bash
+   ssh root@<host> bash -s -- --dump < cosmos/pg-major-upgrade.sh
+   ```
+2. Bump `{% set pg_major = NN %}` in `cosmos/cloud-init.yaml.j2` (and
+   `jaja/docker-compose.local.yml` to keep local dev aligned).
+3. Deploy. The `pg-bootstrap.sh` tripwire sees `/data/postgres/<old>/main` and
+   **halts cloud-init** before `pgBackRest` or `k3s` run — this is expected,
+   and so is `rebuild-server` failing in CI.
+4. Run the upgrade script over SSH (parks `<old>` → `<old>.pre-upgrade`,
+   `initdb`s the new major, restores the dump with `archive_mode=off`, verifies
+   all DBs, upgrades the `pgBackRest` stanza offline, re-syncs passwords via
+   `pg-bootstrap.sh`, checks archiving, and takes a fresh full backup):
+   ```bash
+   ssh root@<host> bash -s -- --yes-upgrade-from <old> < cosmos/pg-major-upgrade.sh
+   ```
+5. Finish booting cleanly so `k3s` installs and `cloud-init status` clears:
+   ```bash
+   ssh root@<host> 'cloud-init clean --logs && reboot'
+   ```
 6. Re-run the deploy: `rebuild-server` sees the server already on the new
-   cloud-init and only verifies it.
+   cloud-init, verifies clean `cloud-init` + `k3s` node `Ready`, and goes green.
+7. Verify (same checks as Restore above), immediately remove the plaintext dump
+   (`shred -u /data/pg_dumpall.sql`), and delete `/data/postgres/<old>.pre-upgrade`
+   after a 24–48h soak.
+
+*Rollback before `stanza-upgrade`:* `rm -rf /data/postgres/<new> && mv /data/postgres/<old>.pre-upgrade /data/postgres/<old>`, revert `pg_major` → redeploy (S3 stanza untouched).
 
 ## Drills (do these, they're the whole point)
 

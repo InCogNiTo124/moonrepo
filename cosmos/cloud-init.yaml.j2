@@ -1,7 +1,7 @@
 #cloud-config
 # this file is a Jinja2 template that gets rendered as yaml (env = "prod" | "local")
 # this is only for triggering pulumi up
-{% set pg_major = 18 %}
+{% set pg_major = 19 %}
 package_update: true
 package_upgrade: true
 package_reboot_if_required: true
@@ -257,12 +257,16 @@ runcmd:
       mkfs.ext4 -F "$DEVICE"
     fi
 
-    echo "Mounting $DEVICE to $MOUNT_POINT..."
     mkdir -p "$MOUNT_POINT"
-    mount -o discard,defaults "$DEVICE" "$MOUNT_POINT"
+    if ! mountpoint -q "$MOUNT_POINT"; then
+      echo "Mounting $DEVICE to $MOUNT_POINT..."
+      mount -o discard,defaults "$DEVICE" "$MOUNT_POINT"
+    fi
 
-    echo "Adding $DEVICE to /etc/fstab..."
-    echo "$DEVICE $MOUNT_POINT ext4 discard,defaults 0 2" >> /etc/fstab
+    if ! grep -qF " $MOUNT_POINT " /etc/fstab; then
+      echo "Adding $DEVICE to /etc/fstab..."
+      echo "$DEVICE $MOUNT_POINT ext4 discard,defaults 0 2" >> /etc/fstab
+    fi
 {% if env == "prod" %}
 
     # Apply Floating IP configuration
@@ -285,8 +289,8 @@ runcmd:
     while [ ! -b "$DEVICE" ]; do sleep 1; done
     blkid "$DEVICE" || mkfs.ext4 -F "$DEVICE"
     mkdir -p /backups
-    mount -o defaults "$DEVICE" /backups
-    echo "$DEVICE /backups ext4 defaults 0 2" >> /etc/fstab
+    mountpoint -q /backups || mount -o defaults "$DEVICE" /backups
+    grep -qF " /backups " /etc/fstab || echo "$DEVICE /backups ext4 defaults 0 2" >> /etc/fstab
 {% endif %}
 
   # Ensure subdirectories exist on the mounted volume

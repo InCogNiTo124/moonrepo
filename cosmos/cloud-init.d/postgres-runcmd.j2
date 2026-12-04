@@ -14,8 +14,10 @@
   - DEBIAN_FRONTEND=noninteractive apt-get install -y -o Dpkg::Options::=--force-confold postgresql-{{ pg_major }} pgbackrest
   - chown -R postgres:postgres /etc/pgbackrest
 {% if env == "local" %}
-  # the posix repo dir on the backup disk (mounted in an earlier runcmd)
+  # the posix repo dir on the backup disk (mounted in an earlier runcmd);
+  # re-own recursively because the postgres UID can shift across rebuilds
   - install -d -o postgres -g postgres -m 700 /backups/pgbackrest
+  - chown -R postgres:postgres /backups/pgbackrest
 {% endif %}
   # `|| exit 1` ends the whole runcmd script: without Postgres the k3s install
   # further down never finishes starting and hides the real error for good
@@ -40,7 +42,7 @@
   # user_data now carries real secrets (token, DB passwords): make sure pods
   # can never read it from the metadata service. raw table: k3s never touches
   # it, so flannel/kube-proxy ACCEPT rules can't shadow this.
-  - iptables -t raw -I PREROUTING -i cni0 -d 169.254.169.254 -j DROP
+  - iptables -t raw -C PREROUTING -i cni0 -d 169.254.169.254 -j DROP 2>/dev/null || iptables -t raw -I PREROUTING -i cni0 -d 169.254.169.254 -j DROP
   - DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
   - netfilter-persistent save
 {% endif %}
