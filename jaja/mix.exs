@@ -86,7 +86,7 @@ defmodule Jaja.MixProject do
       {:dns_cluster, "~> 0.3.0"},
       {:bandit, "~> 1.5"},
       {:nanoid, "~> 2.1.0"},
-      {:eqrcode, "~> 0.2.1"},
+      {:eqrcode, "~> 0.3.0"},
       {:ueberauth, "~> 0.11", override: true},
       {:ueberauth_google, "~> 0.10"}
     ]
