@@ -10,7 +10,7 @@
 # .prototools.
 #
 # https://hub.docker.com/r/hexpm/erlang/tags
-ARG OTP_VERSION=29.1.2
+ARG OTP_VERSION=29.1.3
 ARG DEBIAN_VERSION=trixie-20261123
 
 ARG RUNNER_IMAGE="hexpm/erlang:${OTP_VERSION}-debian-${DEBIAN_VERSION}-slim"
