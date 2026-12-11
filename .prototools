@@ -1,7 +1,7 @@
 moon = "2.6.6"
 bun = "1.4.5"
 rust = "1.100.1"
-uv = "0.13.10"
+uv = "0.13.13"
 wasm-pack = "0.15.0"
 
 # jaja's release is built with include_erts: false, so the OTP that compiles the
