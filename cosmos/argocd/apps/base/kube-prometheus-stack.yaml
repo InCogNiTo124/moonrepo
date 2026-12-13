@@ -12,7 +12,11 @@ spec:
     chart: kube-prometheus-stack
     targetRevision: 94.5.0
     helm:
+      skipCrds: true
       values: |
+        crds:
+          enabled: false
+
         grafana:
           admin:
             existingSecret: grafana-admin-credentials

@@ -12,4 +12,5 @@ resources:
   - monitoring-storage.yaml
   - personal-blog.yaml
   - personal-website-prod.yaml
+  - prometheus-operator-crds.yaml
   - sealed-secrets.yaml
