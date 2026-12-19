@@ -88,7 +88,7 @@ defmodule Jaja.MixProject do
       {:nanoid, "~> 2.1.0"},
       {:eqrcode, "~> 0.3.0"},
       {:ueberauth, "~> 0.11", override: true},
-      {:ueberauth_google, "~> 0.10"}
+      {:ueberauth_google, "~> 0.13"}
     ]
   end
 
