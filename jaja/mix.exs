@@ -87,8 +87,8 @@ defmodule Jaja.MixProject do
       {:bandit, "~> 1.5"},
       {:nanoid, "~> 2.1.0"},
       {:eqrcode, "~> 0.3.0"},
-      {:ueberauth, "~> 0.11", override: true},
-      {:ueberauth_google, "~> 0.10"}
+      {:ueberauth, "~> 0.12", override: true},
+      {:ueberauth_google, "~> 0.14"}
     ]
   end
 
